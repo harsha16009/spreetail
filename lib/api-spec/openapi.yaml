@@ -1,0 +1,1302 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: SplitEase shared expenses API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: auth
+  - name: users
+  - name: groups
+  - name: memberships
+  - name: expenses
+  - name: settlements
+  - name: balances
+  - name: import
+  - name: currencies
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ── AUTH ─────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── USERS ─────────────────────────────────────────────────────────────────
+  /users/search:
+    get:
+      operationId: searchUsers
+      tags: [users]
+      summary: Search users by email or name
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  # ── GROUPS ────────────────────────────────────────────────────────────────
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List groups for current user
+      responses:
+        "200":
+          description: Groups list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+
+    post:
+      operationId: createGroup
+      tags: [groups]
+      summary: Create a new group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupInput"
+      responses:
+        "201":
+          description: Group created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+
+  /groups/{id}:
+    get:
+      operationId: getGroup
+      tags: [groups]
+      summary: Get group details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    patch:
+      operationId: updateGroup
+      tags: [groups]
+      summary: Update a group
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupUpdate"
+      responses:
+        "200":
+          description: Updated group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+
+    delete:
+      operationId: deleteGroup
+      tags: [groups]
+      summary: Delete a group
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── MEMBERSHIPS ───────────────────────────────────────────────────────────
+  /groups/{groupId}/members:
+    get:
+      operationId: listMembers
+      tags: [memberships]
+      summary: List current and past members of a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Members list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Membership"
+
+    post:
+      operationId: addMember
+      tags: [memberships]
+      summary: Add a member to a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberInput"
+      responses:
+        "201":
+          description: Member added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+
+  /groups/{groupId}/members/{userId}:
+    patch:
+      operationId: updateMember
+      tags: [memberships]
+      summary: Update member (set leave date)
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+
+    delete:
+      operationId: removeMember
+      tags: [memberships]
+      summary: Remove a member from a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  # ── EXPENSES ──────────────────────────────────────────────────────────────
+  /groups/{groupId}/expenses:
+    get:
+      operationId: listExpenses
+      tags: [expenses]
+      summary: List expenses in a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expenses list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+
+    post:
+      operationId: createExpense
+      tags: [expenses]
+      summary: Create an expense
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "201":
+          description: Expense created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+
+  /groups/{groupId}/expenses/{id}:
+    get:
+      operationId: getExpense
+      tags: [expenses]
+      summary: Get expense details with splits
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expense detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    patch:
+      operationId: updateExpense
+      tags: [expenses]
+      summary: Update an expense
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseUpdate"
+      responses:
+        "200":
+          description: Updated expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+
+    delete:
+      operationId: deleteExpense
+      tags: [expenses]
+      summary: Delete an expense
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── BALANCES ──────────────────────────────────────────────────────────────
+  /groups/{groupId}/balances:
+    get:
+      operationId: getGroupBalances
+      tags: [balances]
+      summary: Get simplified balances for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group balances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupBalances"
+
+  /groups/{groupId}/members/{userId}/balance:
+    get:
+      operationId: getMemberBalance
+      tags: [balances]
+      summary: Get detailed balance breakdown for one member
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Member balance detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberBalance"
+
+  # ── SETTLEMENTS ───────────────────────────────────────────────────────────
+  /groups/{groupId}/settlements:
+    get:
+      operationId: listSettlements
+      tags: [settlements]
+      summary: List settlements in a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Settlements list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Settlement"
+
+    post:
+      operationId: createSettlement
+      tags: [settlements]
+      summary: Record a settlement payment
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettlementInput"
+      responses:
+        "201":
+          description: Settlement recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settlement"
+
+  /groups/{groupId}/settlements/{id}:
+    delete:
+      operationId: deleteSettlement
+      tags: [settlements]
+      summary: Delete a settlement
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── CURRENCIES ────────────────────────────────────────────────────────────
+  /currencies/rates:
+    get:
+      operationId: getExchangeRates
+      tags: [currencies]
+      summary: Get supported currency exchange rates (to INR)
+      responses:
+        "200":
+          description: Exchange rates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExchangeRate"
+
+    post:
+      operationId: setExchangeRate
+      tags: [currencies]
+      summary: Set a custom exchange rate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExchangeRateInput"
+      responses:
+        "200":
+          description: Rate set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExchangeRate"
+
+  # ── CSV IMPORT ────────────────────────────────────────────────────────────
+  /import/preview:
+    post:
+      operationId: previewImport
+      tags: [import]
+      summary: Parse CSV and return anomaly report without committing
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ImportFileInput"
+      responses:
+        "200":
+          description: Import preview with anomalies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreview"
+
+  /import/confirm:
+    post:
+      operationId: confirmImport
+      tags: [import]
+      summary: Confirm and commit an import, with per-anomaly decisions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportConfirmInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /import/history:
+    get:
+      operationId: listImports
+      tags: [import]
+      summary: List past imports
+      responses:
+        "200":
+          description: Import history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImportSession"
+
+  /import/{sessionId}/report:
+    get:
+      operationId: getImportReport
+      tags: [import]
+      summary: Get the anomaly report for a completed import
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Import report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+# ── SCHEMAS ───────────────────────────────────────────────────────────────
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    # ── Auth ──────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, email, name, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    RegisterInput:
+      type: object
+      required: [email, name, password]
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        password:
+          type: string
+          minLength: 6
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    # ── Groups ────────────────────────────────────────────────────────────
+    Group:
+      type: object
+      required: [id, name, createdAt, memberCount, totalExpenses]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        memberCount:
+          type: integer
+        totalExpenses:
+          type: number
+
+    GroupDetail:
+      type: object
+      required: [id, name, createdAt, members, recentExpenses]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+        recentExpenses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Expense"
+
+    GroupInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        memberEmails:
+          type: array
+          items:
+            type: string
+          description: Optional list of emails to invite on creation
+
+    GroupUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    # ── Memberships ───────────────────────────────────────────────────────
+    Membership:
+      type: object
+      required: [id, groupId, userId, joinedAt, isActive]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        userId:
+          type: integer
+        user:
+          $ref: "#/components/schemas/User"
+        joinedAt:
+          type: string
+        leftAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    MemberInput:
+      type: object
+      required: [userId, joinedAt]
+      properties:
+        userId:
+          type: integer
+        joinedAt:
+          type: string
+          description: ISO date string
+
+    MemberUpdate:
+      type: object
+      properties:
+        joinedAt:
+          type: string
+        leftAt:
+          type: ["string", "null"]
+
+    # ── Expenses ──────────────────────────────────────────────────────────
+    Expense:
+      type: object
+      required: [id, groupId, paidByUserId, description, amount, currency, splitType, date, createdAt]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        paidByUserId:
+          type: integer
+        paidByUser:
+          $ref: "#/components/schemas/User"
+        description:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+          description: ISO currency code e.g. INR, USD
+        amountInr:
+          type: ["number", "null"]
+          description: Amount converted to INR
+        splitType:
+          type: string
+          enum: [equal, exact, percentage, shares]
+        date:
+          type: string
+          description: YYYY-MM-DD
+        notes:
+          type: ["string", "null"]
+        isDeleted:
+          type: boolean
+        createdAt:
+          type: string
+
+    ExpenseDetail:
+      type: object
+      required: [id, groupId, paidByUserId, description, amount, currency, splitType, date, createdAt, splits]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        paidByUserId:
+          type: integer
+        paidByUser:
+          $ref: "#/components/schemas/User"
+        description:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        amountInr:
+          type: ["number", "null"]
+        splitType:
+          type: string
+          enum: [equal, exact, percentage, shares]
+        date:
+          type: string
+        notes:
+          type: ["string", "null"]
+        isDeleted:
+          type: boolean
+        createdAt:
+          type: string
+        splits:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpenseSplit"
+
+    ExpenseSplit:
+      type: object
+      required: [id, expenseId, userId, owedAmount]
+      properties:
+        id:
+          type: integer
+        expenseId:
+          type: integer
+        userId:
+          type: integer
+        user:
+          $ref: "#/components/schemas/User"
+        owedAmount:
+          type: number
+        shareValue:
+          type: ["number", "null"]
+          description: Raw value used (percentage, share count, or exact)
+
+    ExpenseInput:
+      type: object
+      required: [paidByUserId, description, amount, currency, splitType, date, splits]
+      properties:
+        paidByUserId:
+          type: integer
+        description:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+        currency:
+          type: string
+        splitType:
+          type: string
+          enum: [equal, exact, percentage, shares]
+        date:
+          type: string
+        notes:
+          type: string
+        splits:
+          type: array
+          items:
+            $ref: "#/components/schemas/SplitInput"
+
+    SplitInput:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: integer
+        value:
+          type: ["number", "null"]
+          description: For equal split omit; for exact=amount owed; for percentage=%; for shares=share count
+
+    ExpenseUpdate:
+      type: object
+      properties:
+        paidByUserId:
+          type: integer
+        description:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        splitType:
+          type: string
+          enum: [equal, exact, percentage, shares]
+        date:
+          type: string
+        notes:
+          type: string
+        splits:
+          type: array
+          items:
+            $ref: "#/components/schemas/SplitInput"
+
+    # ── Settlements ───────────────────────────────────────────────────────
+    Settlement:
+      type: object
+      required: [id, groupId, fromUserId, toUserId, amount, currency, date, createdAt]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        fromUserId:
+          type: integer
+        fromUser:
+          $ref: "#/components/schemas/User"
+        toUserId:
+          type: integer
+        toUser:
+          $ref: "#/components/schemas/User"
+        amount:
+          type: number
+        currency:
+          type: string
+        date:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    SettlementInput:
+      type: object
+      required: [fromUserId, toUserId, amount, currency, date]
+      properties:
+        fromUserId:
+          type: integer
+        toUserId:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+        date:
+          type: string
+        notes:
+          type: string
+
+    # ── Balances ──────────────────────────────────────────────────────────
+    BalanceDebt:
+      type: object
+      required: [fromUserId, toUserId, fromUser, toUser, amount]
+      properties:
+        fromUserId:
+          type: integer
+        toUserId:
+          type: integer
+        fromUser:
+          $ref: "#/components/schemas/User"
+        toUser:
+          $ref: "#/components/schemas/User"
+        amount:
+          type: number
+
+    GroupBalances:
+      type: object
+      required: [groupId, simplifiedDebts, memberSummaries]
+      properties:
+        groupId:
+          type: integer
+        simplifiedDebts:
+          type: array
+          items:
+            $ref: "#/components/schemas/BalanceDebt"
+        memberSummaries:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberSummary"
+
+    MemberSummary:
+      type: object
+      required: [userId, user, totalPaid, totalOwed, netBalance]
+      properties:
+        userId:
+          type: integer
+        user:
+          $ref: "#/components/schemas/User"
+        totalPaid:
+          type: number
+        totalOwed:
+          type: number
+        netBalance:
+          type: number
+          description: Positive = owed money, negative = owes money
+
+    MemberBalance:
+      type: object
+      required: [userId, user, totalPaid, totalOwed, netBalance, expenseBreakdown]
+      properties:
+        userId:
+          type: integer
+        user:
+          $ref: "#/components/schemas/User"
+        totalPaid:
+          type: number
+        totalOwed:
+          type: number
+        netBalance:
+          type: number
+        expenseBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpenseBalanceLine"
+
+    ExpenseBalanceLine:
+      type: object
+      required: [expenseId, description, date, paidAmount, owedAmount, netContribution]
+      properties:
+        expenseId:
+          type: integer
+        description:
+          type: string
+        date:
+          type: string
+        paidAmount:
+          type: number
+        owedAmount:
+          type: number
+        netContribution:
+          type: number
+
+    # ── Currencies ────────────────────────────────────────────────────────
+    ExchangeRate:
+      type: object
+      required: [id, fromCurrency, toCurrency, rate, updatedAt]
+      properties:
+        id:
+          type: integer
+        fromCurrency:
+          type: string
+        toCurrency:
+          type: string
+        rate:
+          type: number
+        updatedAt:
+          type: string
+
+    ExchangeRateInput:
+      type: object
+      required: [fromCurrency, toCurrency, rate]
+      properties:
+        fromCurrency:
+          type: string
+        toCurrency:
+          type: string
+        rate:
+          type: number
+
+    # ── Import ────────────────────────────────────────────────────────────
+    ImportFileInput:
+      type: object
+      required: [groupId]
+      properties:
+        groupId:
+          type: integer
+        fileName:
+          type: string
+
+    ImportRow:
+      type: object
+      required: [rowNumber, rawData, parsedDate, description, amount, currency, paidBy, splitType, participants]
+      properties:
+        rowNumber:
+          type: integer
+        rawData:
+          type: object
+          additionalProperties:
+            type: string
+        parsedDate:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        amount:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
+        paidBy:
+          type: ["string", "null"]
+        splitType:
+          type: ["string", "null"]
+        participants:
+          type: array
+          items:
+            type: string
+        anomalies:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportAnomaly"
+        suggestedAction:
+          type: string
+          enum: [import, skip, needs_review]
+
+    ImportAnomaly:
+      type: object
+      required: [code, message, severity]
+      properties:
+        code:
+          type: string
+          description: Machine-readable anomaly code e.g. DUPLICATE_EXPENSE, NEGATIVE_AMOUNT
+        message:
+          type: string
+        severity:
+          type: string
+          enum: [error, warning, info]
+        field:
+          type: ["string", "null"]
+        suggestedAction:
+          type: string
+          enum: [skip, import_as_refund, use_first, use_latest, flag_for_review, auto_fix]
+
+    ImportPreview:
+      type: object
+      required: [rows, totalRows, validRows, anomalyCount, anomalySummary]
+      properties:
+        sessionToken:
+          type: string
+          description: Token to pass to confirm endpoint
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportRow"
+        totalRows:
+          type: integer
+        validRows:
+          type: integer
+        anomalyCount:
+          type: integer
+        anomalySummary:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnomalySummaryItem"
+
+    AnomalySummaryItem:
+      type: object
+      required: [code, count, description]
+      properties:
+        code:
+          type: string
+        count:
+          type: integer
+        description:
+          type: string
+
+    RowDecision:
+      type: object
+      required: [rowNumber, action]
+      properties:
+        rowNumber:
+          type: integer
+        action:
+          type: string
+          enum: [import, skip, import_as_refund]
+
+    ImportConfirmInput:
+      type: object
+      required: [sessionToken, groupId, decisions]
+      properties:
+        sessionToken:
+          type: string
+        groupId:
+          type: integer
+        decisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RowDecision"
+
+    ImportSession:
+      type: object
+      required: [id, fileName, groupId, status, totalRows, importedRows, skippedRows, anomalyCount, createdAt]
+      properties:
+        id:
+          type: integer
+        fileName:
+          type: string
+        groupId:
+          type: integer
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        totalRows:
+          type: integer
+        importedRows:
+          type: integer
+        skippedRows:
+          type: integer
+        anomalyCount:
+          type: integer
+        createdAt:
+          type: string
+
+    ImportResult:
+      type: object
+      required: [sessionId, importedRows, skippedRows, anomalies]
+      properties:
+        sessionId:
+          type: integer
+        importedRows:
+          type: integer
+        skippedRows:
+          type: integer
+        anomalies:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportAnomaly"
+        expenses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Expense"

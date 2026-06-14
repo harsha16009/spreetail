@@ -1,0 +1,21 @@
+date,description,paid_by,amount,currency,split_type,members,notes
+2024-02-10,Groceries,Aisha,4000,INR,EQUAL,"Aisha,Rohan,Priya,Meera",Initial setup
+2024-02-15,Internet,Rohan,1500,INR,EQUAL,"Aisha,Rohan,Priya,Meera",
+2024-02-20,Dinner,Priya,2000,INR,EXACT,"Aisha:500,Rohan:500,Priya:1000",
+2024-03-05,Electricity,Aisha,3000,INR,EQUAL,"Aisha,Rohan,Priya,Meera,Sam",Sam hasn't moved in yet (Anomaly: Sam mid-April)
+2024-03-10,Plumber,Meera,500,INR,EQUAL,"Aisha,Rohan,Priya,Meera",
+2024-03-15,Dinner,Priya,-1000,INR,EQUAL,"Aisha,Rohan,Priya,Meera",Negative amount anomaly
+2024-03-20,Movie,Rohan,1200,INR,EQUAL,"Aisha,Rohan,Priya,Meera",
+2024-03-20,Movie,Rohan,1200,INR,EQUAL,"Aisha,Rohan,Priya,Meera",Exact Duplicate anomaly
+2024-03-25,Trip Flight,Dev,500,USD,EQUAL,"Aisha,Rohan,Priya,Dev",Currency anomaly (Pretends dollar is rupee)
+2024-03-28,Trip Hotel,Aisha,150,USD,EQUAL,"Aisha,Rohan,Priya,Dev",
+2024-03-30,Meera left,,,,,Meera moved out
+2024-04-05,Groceries,Rohan,3500,INR,EQUAL,"Aisha,Rohan,Priya,Meera",Meera left anomaly
+2024-04-10,Dinner,Aisha,2500,INR,EQUAL,"Aisha,Rohan,Priya",
+2024-04-10,Dinner,Rohan,3000,INR,EQUAL,"Aisha,Rohan,Priya",Conflicting duplicate anomaly
+2024-04-15,Sam moved in,,,,,Sam joined
+2024-04-20,Electricity,Aisha,3200,INR,EQUAL,"Aisha,Rohan,Priya,Sam",
+2024-04-25,Aisha paid Rohan,Aisha,1000,INR,SETTLEMENT,"Rohan:1000",Settlement logged as expense anomaly
+2024-05-05,Internet,Rohan,1500,INR,EQUAL,"Aisha,Rohan,Priya,Sam",
+2024-05-10,Unknown Expense,Unknown,1000,INR,EQUAL,"Aisha,Rohan",Unknown member anomaly
+2024-05-15,Dinner,Priya,invalid,INR,EQUAL,"Aisha,Rohan,Priya,Sam",Invalid amount anomaly

@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  groupMembers GroupMember[]
+  expensesPaid Expense[]      @relation("PaidBy")
+  splits       ExpenseSplit[]
+  paymentsMade Payment[]      @relation("Payer")
+  paymentsRecv Payment[]      @relation("Payee")
+}
+
+model Group {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members   GroupMember[]
+  expenses  Expense[]
+  payments  Payment[]
+}
+
+model GroupMember {
+  id        String    @id @default(cuid())
+  groupId   String
+  userId    String
+  joinedAt  DateTime  @default(now())
+  leftAt    DateTime?
+  
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  groupId     String
+  paidById    String
+  description String
+  amount      Float
+  currency    String   @default("INR")
+  date        DateTime
+  type        String   @default("EXPENSE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  paidBy      User           @relation("PaidBy", fields: [paidById], references: [id])
+  splits      ExpenseSplit[]
+}
+
+model ExpenseSplit {
+  id          String   @id @default(cuid())
+  expenseId   String
+  userId      String
+  amountOwed  Float
+  exactAmount Float?
+  percentage  Float?
+  splitType   String   
+  createdAt   DateTime @default(now())
+
+  expense     Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  groupId   String
+  payerId   String
+  payeeId   String
+  amount    Float
+  currency  String   @default("INR")
+  date      DateTime
+  createdAt DateTime @default(now())
+
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  payer     User     @relation("Payer", fields: [payerId], references: [id])
+  payee     User     @relation("Payee", fields: [payeeId], references: [id])
+}
+
+model ImportLog {
+  id        String     @id @default(cuid())
+  filename  String
+  date      DateTime   @default(now())
+  status    String     
+  anomalies Anomaly[]
+}
+
+model Anomaly {
+  id               String   @id @default(cuid())
+  importLogId      String
+  rowData          String   
+  issueDetected    String   
+  resolutionAction String?  
+  userApproved     Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  importLog        ImportLog @relation(fields: [importLogId], references: [id], onDelete: Cascade)
+}
